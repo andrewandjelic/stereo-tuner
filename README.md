@@ -2,7 +2,7 @@
 
 Listens to a stereo through your laptop's microphone and shows where to set its equalizer sliders. Built for a family Pioneer SX-201 receiver and PD-M455 CD player that sounded muddy, so the page looks like them.
 
-**Try it: [andrewandjelic.com/stereo-tuner](https://andrewandjelic.com/stereo-tuner/)** (use Chrome on a laptop, and allow the microphone)
+**Try it: [andrewandjelic.github.io/stereo-tuner](https://andrewandjelic.github.io/stereo-tuner/)** (use Chrome on a laptop, and allow the microphone)
 
 ![The page, drawn as the two Pioneer units with a remote](docs/panel.jpg)
 
