@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stereo tuner</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&display=swap">
+<style>
+@font-face{font-family:Seg14;src:url(https://cdn.jsdelivr.net/npm/dseg@0.46.0/fonts/DSEG14-Classic/DSEG14Classic-BoldItalic.woff2)}
+@font-face{font-family:Seg7;src:url(https://cdn.jsdelivr.net/npm/dseg@0.46.0/fonts/DSEG7-Classic/DSEG7Classic-BoldItalic.woff2)}
+:root{color-scheme:dark;--gold:#d3c08c;--amber:#ffab2b;--wide:Michroma,"Eurostile Extended",system-ui}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;overflow-x:clip;font:15px/1.4 system-ui,sans-serif;color:var(--gold);background:linear-gradient(#3b1e0c,#7d4a22 30%,#8e592f)}
+button,input{font:inherit;color:inherit;margin:0}
+button{cursor:pointer;padding:0;border:0;background:none}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+main{max-width:1640px;margin:auto;padding:10px 14px 0}
+.rack{display:grid;grid-template-columns:minmax(0,1fr) 216px;gap:14px}
+#units{display:grid;gap:13px;align-content:start}
+
+/* Faceplates. Coordinates are pixels on a 1620-wide flattened photo of each unit; fit() scales them to the window. */
+.unit{position:relative;width:1620px;border-radius:5px;box-shadow:0 14px 24px #000a,inset 0 2px #77716488,inset 0 -3px #000;
+ background:linear-gradient(90deg,transparent 40%,#ffffff14 54%,transparent 66%),repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 3px),linear-gradient(#2a2826,#191817 10%,#131212 90%,#050505)}
+#rx{height:500px}#cd5{height:370px}
+#rx::after{content:"";position:absolute;inset:auto 200px -18px;height:18px;background:linear-gradient(90deg,#0a0a0a 0 100px,transparent 100px calc(100% - 100px),#0a0a0a calc(100% - 100px))}
+.unit>*,.unit .a{position:absolute}
+.p{translate:-50% -50%;white-space:pre;text-align:center;font:11.5px/1.06 var(--wide);-webkit-text-stroke:.55px;transform:scaleX(.8);pointer-events:none}
+.t{display:inline-block;transform:scaleX(.76);-webkit-text-stroke:.45px}
+.p.r{translate:-100% -50%;text-align:right;transform-origin:100% 50%}
+.logo{font-size:23px;-webkit-text-stroke:2.1px;transform:scaleX(.74);letter-spacing:.02em;color:#ecdcae;text-shadow:0 2px 2px #000}
+.sm{-webkit-text-stroke:1.2px}
+.model{font:25px/1 Optima,Candara,serif;letter-spacing:-.02em;transform:scaleX(.92);-webkit-text-stroke:0}
+.cond{font:italic 800 20px/1 "Helvetica Neue","Arial Narrow",sans-serif;font-stretch:condensed;transform:scaleX(.8);-webkit-text-stroke:0}
+.up{font-style:normal;color:#efe7cf}.gl{background:#d08a3c}.rd{background:#5e160b}.sr{border:1.5px solid var(--gold);border-radius:3px}
+.glass{border:2px solid #000;border-radius:9px;box-shadow:0 0 0 1.5px #6c6960,0 3px 1px 1px #8b877c55;background:linear-gradient(104deg,#070708 30%,#17171b 44%,#0a0a0c 58%,#060607)}
+.recess{border-radius:9px;background:linear-gradient(#0d0d0d,#1d1c1b 12%,#232221);box-shadow:0 0 0 1.5px #5e5b54,inset 0 4px 8px #000}
+.k{display:grid;place-content:center;border:1px solid #000;border-radius:2px;background:linear-gradient(#55534f 0 3px,#33312f 5px,#201f1e 70%,#131212);box-shadow:0 0 0 1px #45423c,0 3px 4px #000;font:12px/1.12 var(--wide);letter-spacing:-.02em;color:var(--gold);white-space:pre}
+.k:hover{filter:brightness(1.25)}
+.k:active,.k[aria-pressed=true]{background:linear-gradient(#0c0c0c,#1f1e1c 40%,#262422);box-shadow:0 0 0 1px #45423c,inset 0 3px 5px #000}
+.k[aria-pressed=true]{color:var(--amber)}
+.big{background:linear-gradient(#77746f 0 3px,#56534f 6px,#3a3836 60%,#232221)}
+.dot{border-radius:50%;background:radial-gradient(circle at 40% 28%,#d8d4c8 0 9%,#3d3b38 24%,#090909 70%);box-shadow:0 0 0 2px #000,0 0 0 3px #55524b}
+.brass{background:radial-gradient(circle at 42% 35%,#fff4cf 0 10%,#a98d55 32%,#3b2f18 72%);box-shadow:0 0 0 4px #0a0a0a,0 0 0 5px #4e4b45}
+.jack{border-radius:50%;background:radial-gradient(circle,#000 0 46%,#5d4a22 48%,#e9cf8b 58%,#8b6f38 78%,#2a2111);box-shadow:0 0 0 2px #000}
+.line{background:var(--gold)}
+.pw::after{content:"";position:absolute;inset:46% 12% auto;height:7px;background:repeating-linear-gradient(#d9d3c4 0 1.5px,#5a564e 1.5px 3px)}
+.pw[aria-pressed=true]::after{background:var(--amber);box-shadow:0 0 12px var(--amber)}
+
+/* glowing displays */
+.vfd{border-radius:4px;background:repeating-linear-gradient(#5a120722 0 1px,transparent 1px 23px),#1a0603;box-shadow:inset 0 0 26px #000}
+.g{color:var(--amber);text-shadow:0 0 9px #ff7b00,0 0 2px #ffcf7a}
+.seg{font-family:Seg14;font-size:35px;line-height:1;white-space:pre;letter-spacing:.02em}
+.s7{font-family:Seg7}
+.ghost{color:#44130a;text-shadow:none}
+.it{font-style:italic;font-weight:700}
+#lvl{width:7px;height:104px;background:repeating-linear-gradient(#5e160b 0 5px,transparent 5px 8px)}
+#lvl i{position:absolute;inset:auto 0 0;height:var(--v,0%);background:repeating-linear-gradient(0deg,transparent 0 3px,var(--amber) 3px 8px);box-shadow:0 0 8px #ff7b0077}
+.cc{width:23px;height:23px;border-radius:50%;border:2px solid;border-right-color:transparent!important;color:#4c170c;font:700 12px/19px system-ui;text-align:center;translate:-50% -50%}
+.cc.on{color:var(--amber);box-shadow:0 0 8px #ff7b0088}
+
+/* equalizer */
+.rail{width:27px;height:138px;background:#050505;border-radius:2px;box-shadow:0 0 0 1px #4c4943}
+.rail::after{content:"";position:absolute;inset:4px 6px;background:linear-gradient(90deg,#b9b6ae,#55524c 30%,#0b0b0b 38% 62%,#6b6861 70%,#a19e96)}
+.tk{height:1.6px;background:var(--gold)}
+.eq{appearance:none;-webkit-appearance:none;background:none;writing-mode:vertical-lr;direction:rtl;width:44px;height:150px;cursor:grab;z-index:3}
+.eq::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:34px;border-radius:2px;border:1px solid #000;box-shadow:0 5px 5px #000;background:linear-gradient(transparent 43%,#ff5a3a 43% 57%,transparent 57%),repeating-linear-gradient(#a5a39d 0 2px,#4b4945 2px 4.5px)}
+.eq::-moz-range-thumb{width:22px;height:34px;border-radius:2px;border:1px solid #000;background:linear-gradient(transparent 43%,#ff5a3a 43% 57%,transparent 57%),repeating-linear-gradient(#a5a39d 0 2px,#4b4945 2px 4.5px)}
+.n{transform:scaleX(.7)}
+.goal b{position:absolute;left:calc(100% - 6px);top:50%;translate:0 -50%;padding:2px 6px;border-radius:4px;background:var(--amber);color:#1d0f00;font:800 17px/1 system-ui}
+.goal{width:70px;height:4px;border-radius:2px;background:var(--amber);box-shadow:0 0 9px 1px #ff8a00;translate:-50% -50%;z-index:2}
+
+/* knobs: a real slider input sits invisibly on top */
+.knob{border-radius:50%;translate:-50% -50%;background:radial-gradient(circle at 50% 45%,#262524 0 62%,#0c0c0c 70%,#393733 88%,#0a0a0a 92%);box-shadow:0 0 0 2px #000,0 0 0 4px #58554e}
+.knob i{position:absolute;inset:9%;border-radius:50%;background:linear-gradient(155deg,#4b4a48,#2a2928 45%,#191918);box-shadow:0 12px 16px #000,inset 0 1px 2px #8a877f;transform:rotate(var(--a))}
+.knob i{background:conic-gradient(from calc(-1*var(--a)),#3a3937,#262524 25%,#1a1918 50%,#262524 75%,#3a3937)}
+.knob i::after{content:"";position:absolute;left:calc(50% - 5px);top:9%;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff3c4,#d9b45c 60%,#6b5118)}
+#balk i::after{width:3px;height:13px;left:calc(50% - 1.5px);top:5%;border-radius:1px;background:#cfc8b4}
+.vn.on{color:var(--amber);text-shadow:0 0 8px #ff7b00}
+#vol{touch-action:none}
+.over{opacity:0;cursor:grab;translate:-50% -50%}
+.knob:has(+.over:focus-visible){outline:2px solid var(--amber);outline-offset:6px}
+
+/* magazine */
+.mag{background:linear-gradient(100deg,#0b0a0a,#1a1817 50%,#0a0909);border-radius:3px;box-shadow:0 0 0 2px #000,0 0 0 3px #3a3833}
+.bar{width:59px;height:12px;background:linear-gradient(#f7f5ee,#c9c5ba);border-radius:1px}
+.or{color:#d08a3c}
+.sticker{width:92px;height:92px;background:#f1eee4;color:#4a463d;rotate:-5deg;display:grid;place-items:center;font:700 34px "Bradley Hand",cursive;box-shadow:0 2px 4px #000}
+#scope{left:190px;top:205px;width:485px;height:115px;border-radius:3px;visibility:hidden;z-index:4}
+.lit #scope{visibility:visible}
+.hz{visibility:hidden;z-index:5;color:#ffdca3;text-shadow:0 0 3px #000,0 0 4px #000}.lit .hz{visibility:visible}
+
+.show .unit :is(button,.knob){opacity:.4}
+.show .unit .snd{opacity:1!important;filter:none;box-shadow:0 0 0 3px var(--amber),0 0 18px 4px #ff9a1fcc}
+.show .unit .goal{display:none}
+.eqbox{border-radius:8px;visibility:hidden;pointer-events:none}.show .eqbox{visibility:visible}
+
+/* big target levels, readable from across the room */
+#big{width:min(1180px,96vw);max-height:96vh;padding:22px 34px 26px;border:0;border-radius:14px;color:var(--gold);background:linear-gradient(#232120,#0c0c0c);box-shadow:0 0 0 2px #6c6960,0 30px 80px #000}
+#big::backdrop{background:#000b}
+#big h2{margin:0;font:700 34px/1.15 system-ui;color:#fff3cf;text-align:center}#big>p{margin:4px 0 14px;text-align:center;font-size:18px}
+.cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;text-align:center}
+.cols h3{margin:0;font:24px/1.2 var(--wide)}.cols small{font-size:16px}
+.track{--h:min(330px,36vh);position:relative;height:var(--h);margin:12px 0}
+.track::before{content:"";position:absolute;inset:0 calc(50% - 6px);border-radius:6px;background:#000;box-shadow:0 0 0 2px #55524b}
+.track s{position:absolute;height:2px;width:18px;background:var(--gold);translate:0 -50%;left:calc(50% + 28px)}.track s.m{width:30px;height:3px}.track s.l{left:auto;right:calc(50% + 28px)}
+.track u{position:absolute;left:calc(50% + 64px);translate:0 -50%;font:14px/1 var(--wide);text-decoration:none}
+.track i,.track b{position:absolute;left:50%;translate:-50% -50%;width:44px;height:34px;border-radius:5px}
+.track i{border:2px dashed #8d866f}
+.track b{background:linear-gradient(transparent 42%,#fff 42% 58%,transparent 58%),linear-gradient(#ffc35c,#e88a12);box-shadow:0 0 22px #ff9a1f}
+.cols strong{display:block;font:800 54px/1 system-ui;color:var(--amber);font-variant-numeric:tabular-nums}
+.cols em{display:block;font-style:normal;font-size:17px;color:#fff3cf}.cols .stay strong{color:#8fd08a}.cols .stay .track b{background:linear-gradient(transparent 42%,#fff 42% 58%,transparent 58%),linear-gradient(#a5dca0,#4f9a4a);box-shadow:none}
+.acts{display:flex;justify-content:center;gap:12px;margin-top:20px}
+.acts button{min-height:54px;padding:0 28px;border-radius:9px;font-size:18px;font-weight:700;background:#3a3734;color:#fff3cf}.acts #movedgo{background:linear-gradient(#ffcb70,#f59a1d);color:#1d0f00}
+@media(max-width:760px){#big{padding:16px 10px}.cols{gap:4px}.track u{display:none}.cols strong{font-size:34px}.cols em,.cols small{font-size:13px}.track s{display:none}}
+
+/* remote */
+.remote{align-self:start;display:grid;gap:7px;padding:14px 14px 18px;border-radius:16px 16px 22px 22px;background:linear-gradient(90deg,#0c0c0c,#2d2b29 8%,#222120 90%,#080808);box-shadow:0 12px 20px #000a,inset 0 1px #777066}
+.remote b{font:12px/1 var(--wide);text-align:center;margin-top:7px}
+.remote b:first-child{font-size:15px;-webkit-text-stroke:.8px;margin:0 0 4px}
+.remote button{min-height:36px;padding:5px 8px;border-radius:7px;border:1px solid #000;background:linear-gradient(#514e4a,#312f2d 60%,#252322);box-shadow:0 2px 3px #000;font-size:14px;line-height:1.2;color:#eee0b8}
+.remote [aria-pressed=true]{color:var(--amber);box-shadow:inset 0 2px 5px #000}
+.remote button:active{translate:0 1px;box-shadow:none}
+.remote button:disabled{color:#857b62;cursor:default}
+.remote .go{min-height:62px;font-weight:700;font-size:17px;color:#1d0f00;background:linear-gradient(#ffcb70,#f59a1d 60%,#c86e05)}
+.remote .go:disabled{filter:saturate(.3) brightness(.7);color:#1d0f00}
+.remote .count,.remote .count:disabled{min-height:62px;font:700 34px/1 system-ui;font-variant-numeric:tabular-nums;color:#1d0f00;filter:none;background:linear-gradient(90deg,#ffb23f var(--p,0%),#7a5320 var(--p,0%));color:#fff6dd;text-shadow:0 1px 3px #000}
+.remote .hear{min-height:62px;background:#f3efe4;color:#26221b;font:700 25px/1 "Bradley Hand",cursive}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+
+.shelf{margin:13px -14px 0;padding:14px 26px 22px;background:linear-gradient(#b07a45,#8e592f 10px,#6a3c1a);border-top:1px solid #d09a62;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.note{background:#f6f2e7;color:#241f17;padding:9px 16px 11px;border-radius:7px 3px 8px 4px;box-shadow:0 2px 5px #0008}
+.note h2{margin:0 0 3px;font:700 22px/1.15 "Bradley Hand","Segoe Print",cursive}
+.note p{margin:0;white-space:pre-line}
+.wide{grid-column:1/-1;padding:16px 26px 22px;font-size:16px}.wide h2{font-size:28px}
+.wide h3{font-size:17px;margin:16px 0 3px}.lead{font-size:19px;max-width:62ch}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-size:13px}th,td{padding:5px 12px 5px 0;border-bottom:1px solid #d5cdb8;white-space:nowrap}
+td input{width:64px;padding:3px 6px;border:1px solid #a99f86;border-radius:4px;background:#fff;color:#241f17}
+.foot{font-size:14px;color:#5c5340}.foot button{margin-left:8px;padding:4px 10px;border:1px solid #a99f86;border-radius:4px;color:#241f17}
+.qa{columns:2;column-gap:40px}.qa div{break-inside:avoid;padding-top:2px}
+#bands div{display:grid;grid-template-columns:52px minmax(0,1.3fr) minmax(0,1.5fr) minmax(0,.9fr);gap:14px;align-items:center;padding:6px 0;border-bottom:1px solid #d5cdb8;position:relative}
+#bands i{position:relative;height:14px;background:#c8451f;border-radius:2px;grid-column:3;grid-row:1}#bands em{grid-column:4;font-style:normal}
+#bands div::before{content:"";grid-column:3;grid-row:1;height:22px;background:linear-gradient(90deg,transparent calc(50% - 1px),#241f17 0 calc(50% + 1px),transparent 0),#e6dfcc;border-radius:2px}
+.note a{color:#8a2f12;font-weight:600}
+@media(max-width:900px){.rack,.shelf{grid-template-columns:minmax(0,1fr)}.qa{columns:1}#bands div{grid-template-columns:44px minmax(0,1fr)}#bands i,#bands em,#bands div::before{grid-column:2;grid-row:auto}#bands i,#bands div::before{display:none}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<main>
+<h1 hidden>Stereo tuner</h1>
+<div class="rack">
+ <div id="units"><section class="unit" id="rx" aria-label="Receiver, tone tuner"></section><section class="unit" id="cd5" aria-label="CD player, chirp catcher"></section></div>
+ <aside class="remote" aria-label="Remote">
+  <b>PIONEER</b>
+  <button class="go" id="listen">Listen 20 seconds</button>
+  <button id="showbig">Show slider levels</button>
+  <button data-eq="goal">I moved them</button>
+  <div class="two"><button data-eq="flat">All at 0</button><button data-eq="found">Photos</button></div>
+  <b id="tastet">TONE</b>
+  <div class="two"><button id="warm">Warmer</button><button id="bright">Brighter</button></div>
+  <button id="which" aria-pressed="false">What changes the sound?</button>
+  <b>CHIRP</b>
+  <button class="hear" id="hear">I hear it!</button>
+  <div class="two"><button id="slow">Half speed</button><button id="save">Save clip</button></div>
+  <b>FIND THE SOURCE</b>
+  <button data-spot="player">Test 1: at the CD player<br>disc playing, volume 0</button>
+  <button data-spot="paused">Test 2: at a speaker<br>disc paused, volume up</button>
+ </aside>
+</div>
+<section class="shelf">
+ <div class="note"><h2 id="toneh"></h2><p id="tone" aria-live="polite"></p><a href="#faq">Why does this help?</a></div>
+ <div class="note"><h2>About that chirp</h2><p id="chirp" aria-live="polite"></p></div>
+ <div class="note"><h2 id="tiph">Best test: headphones</h2><p id="tip" aria-live="polite">Plug them into the CD player. If the chirp is still there, it is the player or the disc.
+Then plug them into the receiver. If that sounds clear, the 1967 speakers are the weak link.
+Touch any button above to see what the real one does.</p></div>
+ <div class="note wide" id="log"><h2>Recordings</h2><p id="change"></p>
+  <div class="scroll"><table hidden><thead><tr><th>Time<th>What<th>Volume<th>Source<th>Speakers<th>EQ 100 / 330 / 1k / 3.3k / 10k<th>Loudness<th>Bass vs. voice<th>Highs vs. voice<th>Chirps</thead><tbody></tbody></table></div>
+  <p class="foot"><span id="where"></span> <button id="clearlog">Clear list</button></p></div>
+ <div class="note wide" id="faq"><h2>Why are we changing the levels?</h2>
+  <p class="lead">The sliders were making the low notes much louder than the CD intended, and low notes cover up voices. Bringing them down lets the rest come through.</p>
+  <h3>What each slider does, and where it is now</h3><div id="bands"></div>
+  <div class="qa">
+   <div><h3>How does too much bass make it muddy?</h3><p>Loud low sounds hide the higher ones near them, the way a running truck hides a conversation. In the photos, 100 was at +9 and 330 at +8, so both played at nearly twice their recorded loudness. The slider for voices, 1k, was turned down a little. The voices were still there, just buried.</p></div>
+   <div><h3>Why start at 0?</h3><p>At 0 the receiver adds nothing and takes nothing away, so you hear the music as it was recorded. It is a fair starting point, not a rule. After that, move one slider one mark at a time.</p></div>
+   <div><h3>Why not turn up the highs instead?</h3><p>Turning down what is too strong gives the same balance with less strain. Boosting everything makes the receiver and the 1967 speakers work harder, and that adds distortion.</p></div>
+   <div><h3>Why would anyone turn the bass up?</h3><p>Usually for a good reason. Ears hear less bass when music is quiet, so a boost feels warmer. At low volume, +2 to +4 on the 100 slider is reasonable. +9 is a lot.</p></div>
+   <div><h3>Why does it sound worse when it is quiet?</h3><p>That is mostly ears, not the stereo. As music gets quieter, everyone loses the low notes first. For many people the highest notes get harder to hear with age, too. A setting that sounds right loud will sound thin quiet, so for low volume, raise the 100 slider a couple of marks and leave the rest alone.</p></div>
+   <div><h3>What if it sounds thin at first?</h3><p>That is normal after getting used to heavy bass. Give it a few songs. If it still sounds thin, raise 100 by one mark. The person who listens every day gets the final say.</p></div>
+   <div><h3>What does "dB" mean?</h3><p>It measures loudness. 3 dB is a small but noticeable change. 10 dB sounds about twice as loud. Each small mark beside the sliders is 2.</p></div>
+   <div><h3>Why keep the laptop in one spot and note the volume?</h3><p>Sound changes from place to place in a room. If the laptop stays put, any difference comes from the setting we changed. Volume matters because ears, speakers and room noise all behave differently at different levels.</p></div>
+   <div><h3>How does the page decide what to change?</h3><p>It listens for 20 seconds, measures how strong the sound is around each slider, and compares that with how recorded music usually balances out. It is a guide. Your ears can overrule it.</p></div>
+   <div><h3>Can this hurt the stereo?</h3><p>No. The sliders are made to be moved. To go back, press Photos on the remote to see exactly where they were.</p></div>
+   <div><h3>What can't the sliders fix?</h3><p>Chirps, skips and worn parts. Those come from the disc, the CD player, the speakers or a hearing aid, which is what the chirp tests are for.</p></div>
+  </div></div>
+</section>
+<dialog id="big" aria-labelledby="bigh"><h2 id="bigh"></h2><p id="bigp"></p><div class="cols"></div><div class="acts"><button id="movedgo">I moved them. Listen again</button><button id="bigclose">Close</button></div></dialog>
+<input type="file" id="file" accept="audio/*,video/*" hidden>
+</main>
+
+<script id="dsp">
+// Pure sound maths. test.mjs runs this block by itself. fftMag, hann, rms and wav come from tiel-talk.
+const F = [100, 330, 1000, 3300, 10000], NAMES = ['100', '330', '1k', '3.3k', '10k'];
+const FOUND = [9, 8, -2, 0, 0]; // slider positions read off the photos
+const rms = x => { let s = 0; for (const v of x) s += v * v; return Math.sqrt(s / (x.length || 1)); };
+const mean = a => a.reduce((p, c) => p + c, 0) / a.length;
+const hann = x => x.map((v, i) => v * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / x.length)));
+function fftMag(x) { // radix-2, x.length must be a power of 2
+  const n = x.length, re = Float32Array.from(x), im = new Float32Array(n);
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) [re[i], re[j]] = [re[j], re[i]];
+  }
+  for (let len = 2; len <= n; len <<= 1) for (let k = 0, a = -2 * Math.PI / len; k < len / 2; k++) {
+    const c = Math.cos(a * k), s = Math.sin(a * k);
+    for (let p = k; p < n; p += len) {
+      const q = p + len / 2, tr = re[q] * c - im[q] * s, ti = re[q] * s + im[q] * c;
+      re[q] = re[p] - tr; im[q] = im[p] - ti; re[p] += tr; im[p] += ti;
+    }
+  }
+  const m = new Float32Array(n / 2);
+  for (let i = 0; i < n / 2; i++) m[i] = Math.hypot(re[i], im[i]);
+  return m;
+}
+// What each source should look like: recorded music falls about 5.5 dB per octave; hiss between FM stations is
+// flat noise through the radio's 75 µs treble cut. Rooms soften the top a little more.
+const MODEL = { cd: f => (f / 100) ** -1.83, fm: f => 1 / (1 + (f / 2122) ** 2) };
+const eachBin = (i, sr, N, fn) => { for (let k = Math.ceil(F[i] / 1.62 * N / sr); k * sr / N < Math.min(F[i] * 1.62, 14500, sr / 2); k++) fn(k, k * sr / N); };
+function levels(x, sr) { // dB in each slider's band
+  const N = 8192, p = new Float64Array(N / 2);
+  for (let i = 0; i + N <= x.length; i += N / 2) fftMag(hann(x.subarray(i, i + N))).forEach((v, k) => p[k] += v * v);
+  return F.map((_, i) => { let s = 0; eachBin(i, sr, N, k => s += p[k]); return 10 * Math.log10(s + 1e-20); });
+}
+function deviation(lv, src, sr, taste = 0) { // dB too strong (+) or too weak (-), per band
+  const d = lv.map((l, i) => { let s = 0; eachBin(i, sr, 8192, (k, f) => s += MODEL[src](f)); return l - 10 * Math.log10(s) - (taste - 0.8) * Math.log2(F[i] / 1000); });
+  return d.map(v => v - mean(d));
+}
+function suggest(eq, dev, src) { // new slider positions, on the 2 dB tick marks
+  if (Math.max(...dev.map(Math.abs)) < (src === 'fm' ? 3 : 4)) return [...eq];
+  // ponytail: 0.8 stands in for neighbouring sliders overlapping; listening again corrects what's left
+  const r = eq.map((e, i) => e - 0.8 * dev[i]), m = mean(r);
+  const to = r.map(v => Math.round(Math.max(-6, Math.min(6, v - m)) / 2) * 2 + 0);
+  // songs differ from each other by more than one mark, so with music a one-mark move is just chasing the song
+  return to.map((v, i) => src === 'cd' && Math.abs(v - eq[i]) <= 2 ? eq[i] : v);
+}
+// Ears lose bass faster than voices as music gets quieter. Extra dB needed per dB quieter, from the slopes of the ISO 226 equal-loudness curves.
+function forQuiet(dev, quiet) { const d = dev.map((v, i) => v - quiet * [0.3, 0.1, 0, 0, 0.1][i]); return d.map(v => v - mean(d)); }
+const mud = d => (d[0] + d[1] - d[2] - d[3]) / 2;
+function noises(x, sr) { // short sounds that jump out of a steady background: [{t, dur, hz}]
+  const N = 2048, hop = 1024, fr = [], lo = Math.ceil(300 * N / sr), hi = Math.floor(10000 * N / sr);
+  for (let i = 0; i + N <= x.length; i += hop) fr.push(fftMag(hann(x.subarray(i, i + N))).map(v => v * v));
+  if (fr.length < 10) return [];
+  const floor = [];
+  for (let k = lo; k < hi; k++) floor[k] = fr.map(f => f[k]).sort((a, b) => a - b)[fr.length >> 1] + 1e-12;
+  const out = []; let cur = null;
+  fr.forEach((f, i) => {
+    let best = lo; for (let k = lo; k < hi; k++) if (f[k] / floor[k] > f[best] / floor[best]) best = k;
+    if (f[best] / floor[best] < 32) return; // 15 dB over the background; steady hiss stays under about 13
+    if (cur && i - cur.b <= 4) { cur.b = i; if (f[best] > cur.p) { cur.p = f[best]; cur.k = best; } }
+    else out.push(cur = { a: i, b: i, k: best, p: f[best] });
+  });
+  return out.filter(e => e.b > e.a).map(e => ({ t: e.a * hop / sr, dur: (e.b - e.a + 1) * hop / sr, hz: e.k * sr / N }));
+}
+function wav(s, sr) {
+  const b = new DataView(new ArrayBuffer(44 + s.length * 2)), w = (o, str) => [...str].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); b.setUint32(4, 36 + s.length * 2, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, 'data'); b.setUint32(40, s.length * 2, true);
+  s.forEach((v, i) => b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
+  return new Blob([b], { type: 'audio/wav' });
+}
+</script>
+
+<script>
+{
+const $ = s => document.querySelector(s), all = s => document.querySelectorAll(s), sign = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+
+// ---------- faceplates, drawn from measured positions ----------
+const T = (x, y, s, c = '', px, id = '') => `<span class="p ${c}" ${id && `id="${id}"`} style="left:${x}px;top:${y}px${px ? `;font-size:${px}px` : ''}">${s}</span>`;
+const B = (x, y, w, h, name, attr = '', c = 'k', text = '') => `<button class="${c}" aria-label="${name}" title="${name}" ${attr} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${text && (text[0] === '<' ? text : `<span class="t">${text}</span>`)}</button>`;
+const box = (x, y, w, h, c, inner = '', id = '') => `<div class="${c}" ${id && `id="${id}"`} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${inner}</div>`;
+const tip = t => `data-tip="${t}"`;
+const emblem = (x, y, s, col = '#ecdcae') => `<svg style="left:${x}px;top:${y}px" width="${s}" height="${s}" viewBox="0 0 36 36" fill="none" stroke="${col}" aria-hidden="true"><path stroke-width="4.6" d="M3 32h9.5v-3.5C7 26 4.5 21.5 4.5 16.5a13.5 13.5 0 0 1 27 0c0 5-2.5 9.5-8 12V32H33"/><path stroke-width="3" d="M13.5 9v8.5a4.5 4.5 0 0 0 9 0V9M18 22v11"/></svg>`;
+const RADIO = 'This one is for the radio. It should not change how a CD sounds.';
+const EX = [831, 926, 1020, 1115, 1210], Y0 = 155, DB = 4.15; // slider centres, the 0 line, pixels per dB
+
+$('#rx').innerHTML = [
+  emblem(58, 7, 30), T(147, 23, 'PIONEER', 'logo'), T(278, 28, 'STEREO RECEIVER', '', 12.5), T(387, 23, 'SX-201', 'model'),
+  // display window
+  box(45, 44, 1223, 224, 'glass'), T(140, 156, 'RANDOM PRESET\n30 FM/AM\nSTATIONS', '', 10), box(238, 92, 2, 126, 'line'),
+  T(354, 124, 'INPUT', 'r', 10), T(354, 138, 'FREQUENCY', 'r', 10), T(354, 191, 'OPERATION\nMODE', 'r', 10), T(713, 188, 'STATION', '', 10),
+  box(362, 98, 322, 126, 'vfd'), box(382, 109, 7, 104, '', '<i></i>', 'lvl'),
+  '<span class="seg ghost" style="left:422px;top:113px">~~~~~</span><span class="seg g" id="main" role="status" style="left:422px;top:113px"></span>',
+  T(642, 110, 'VOLUME', 'g it', 9), '<span class="seg s7 ghost" style="left:612px;top:119px;font-size:22px">88.8</span><span class="seg s7 g" id="volt" style="left:612px;top:119px;font-size:22px"></span>',
+  T(493, 184, 'TUNING\nAUTO', 'g it', 10.5, 'mode'), T(622, 165, 'STATION', 'g it', 10.5, 'unitlab'),
+  '<span class="seg s7 ghost" style="left:592px;top:179px;font-size:23px">88</span><span class="seg s7 g" id="num" style="left:592px;top:179px;font-size:23px"></span>', T(655, 194, 'ch', 'g it', 16, 'unit'),
+  // graphic equalizer
+  T(1019, 66, 'GRAPHIC EQUALIZER', '', 13), ...[80, 232].flatMap(y => [T(799, y, 'Hz'), T(1241, y, 'Hz'), ...EX.map((x, i) => T(x, y, ['100', '330', '1k', '3.3k', '10k'][i]))]),
+  ...[10, 0, -10].flatMap(v => EX.slice(0, 4).map((x, i) => T((x + EX[i + 1]) / 2 + 1, Y0 - v * DB, v > 0 ? '+10' : v ? '−10' : '0', 'n', 10.5))),
+  ...EX.flatMap((x, i) => [box(x - 13.5, 86, 27, 138, 'rail'),
+    ...Array.from({ length: 15 }, (_, n) => 14 - n * 2).flatMap(v => { const w = v % 10 ? 10 : 17, y = Y0 - v * DB - .8; return [box(x - 18 - w, y, w, 1.6, 'tk'), box(x + 18, y, w, 1.6, 'tk')]; }),
+    `<div class="goal" id="goal${i}"><b></b></div><input class="eq" type="range" id="eq${i}" min="-14" max="14" step="1" aria-label="${NAMES[i]} Hz slider" style="left:${x - 22}px;top:${Y0 - 75}px">`]),
+  box(782, 54, 475, 192, 'eqbox snd'),
+  // volume and balance
+  T(1434, 36, 'VOLUME', '', 13), ...Array.from({ length: 31 }, (_, i) => { const a = (i - 15) * 10 * Math.PI / 180; return T(1434 + Math.sin(a) * 126, 178 - Math.cos(a) * 124, i, 'vn', 12.5); }),
+  '<div class="knob" id="volk" style="left:1434px;top:178px;width:206px;height:206px"><i></i></div><input class="over" id="vol" type="range" min="0" max="30" step="0.5" aria-label="Volume: match the real knob" title="Match this to the real volume knob" style="left:1434px;top:178px;width:274px;height:274px">',
+  T(1434, 324, 'BALANCE', '', 13), T(1434, 340, 'CENTER', '', 10),
+  ...[-150, -120, -90, -60, -30, 0, 30, 60, 90, 120, 150].map(d => `<i class="line" style="left:1433px;top:351px;width:2px;height:6px;transform-origin:1px 58px;transform:rotate(${d}deg)"></i>`), T(1396, 470, 'L'), T(1472, 470, 'R'),
+  '<div class="knob snd" id="balk" style="left:1434px;top:409px;width:92px;height:92px"><i></i></div><input class="over" id="bal" type="range" min="-1" max="1" step="1" aria-label="Balance: which speaker to test" title="Click left, middle or right to test one speaker" style="left:1434px;top:409px;width:92px;height:92px">',
+  // radio row
+  T(106, 291, 'FM\nMODE'), T(160, 291, 'FM\nTUNING'), T(215, 297, 'HITS'), T(106, 334, 'AUTO/\nMONO', '', 9.5), T(160, 334, 'AUTO/\nMANU', '', 9.5),
+  B(78, 306, 55, 15, 'FM Mode', tip('Switches FM between Auto and Mono. If the tuner goes silent between stations during the static test, press this.')), B(133, 306, 55, 15, 'FM Tuning', tip('Switches FM tuning between Auto and Manual. Manual lets you stop between stations, which the static test needs.')), B(188, 306, 56, 15, 'Hits', tip(RADIO)),
+  T(349, 291, 'DIRECT\nACCESS'), B(325, 306, 48, 15, 'Direct Access', tip(RADIO)),
+  T(652, 281, 'STATION CALL', '', 11.5), ...Array.from({ length: 10 }, (_, i) => B(397 + 52.7 * i, 290, 41, 37, 'Station call ' + (i + 1) % 10, tip('Saved radio stations. For the static test, pick a spot with no station instead.'), 'k', '*' + (i + 1) % 10)), T(652, 339, '▪ 1~10  ▪▪ 11~20  ▪▪▪ 21~30', '', 9.5),
+  T(958, 298, 'MEMORY'), B(939, 309, 43, 14, 'Memory', tip(RADIO)), T(1063, 285, 'BAND'), T(1036, 299, 'FM', '', 10.5), T(1091, 299, 'AM', '', 10.5), T(1173, 285, 'TUNING'), T(1146, 298, '−'), T(1201, 298, '+'),
+  B(1010, 309, 55, 14, 'Band FM', 'data-src="fm"'), B(1066, 309, 55, 14, 'Band AM', tip('AM is too muffled for the static test. Use FM.')), B(1122, 309, 55, 14, 'Tuning down', tip('Tune down until you hear steady hiss with no station. Then use the static test.')), B(1178, 309, 55, 14, 'Tuning up', tip('Tune up until you hear steady hiss with no station. Then use the static test.')),
+  // lower panel
+  box(45, 351, 1223, 114, 'recess'), T(104, 364, 'POWER'), B(58, 376, 94, 61, 'Power: turns the mic on and off', 'id="power" aria-pressed="false"', 'k pw'), T(110, 478, '▟ OFF  ▂ ON', '', 10),
+  T(208, 370, 'PHONES'), B(187, 383, 42, 42, 'Phones', tip('Plug headphones in here to skip the speakers. If the music sounds clear, the 1967 speakers are the weak link. You may need the large 1/4-inch plug adapter.'), 'jack'),
+  T(316, 370, 'SPEAKERS'), T(281, 389, 'A', '', 10), T(349, 389, 'B', '', 10), T(316, 440, '▟ OFF  ▂ ON', '', 10), ...['A', 'B'].map((s, i) => B(270 + 67 * i, 400, 24, 24, 'Speakers ' + s, tip(s === 'A' ? 'Turns the first pair of speakers on. One pair should be on.' : 'Turns a second pair of speakers on. If only one pair is hooked up, just one of A or B needs to be in.') + ' data-snd', 'dot brass')),
+  ...[['TAPE 2\nMONITOR', tip('This should be out. Pressed in, the receiver listens to a tape deck instead of the CD player.') + ' data-snd'], ['TAPE 1/\nDAT', 'id="tape"'], ['VCR/LD', tip('A spare input. Plug a phone or laptop in here with a red and white cable. If the chirp goes away, the CD player or the disc is making it.')], ['CD', 'data-src="cd"'], ['TUNER', 'data-src="fm"'], ['PHONO', tip('Only for a record player. A CD player plugged in here would sound boomy and distorted, so check that it is not.')]].map(([n, a], i) => B(398 + 85.5 * i, 374, 85.5, 63, n === 'TAPE 1/\nDAT' ? 'Tape 1: open a recording' : n, a, 'k big', n)),
+  T(985, 379, 'MEMORY\nSCAN'), T(1095, 375, 'CUSTOM MEMORY'), T(1040, 390, 'POP', '', 10), T(1095, 390, 'ROCK', '', 10), T(1150, 390, 'OTHER', '', 10), T(1206, 378, 'RETURN'), box(1040, 432, 110, 1.5, 'line'),
+  ...['Memory Scan', 'Custom Memory Pop', 'Custom Memory Rock', 'Custom Memory Other', 'Return'].map((n, i) => B(976 + 55 * i, 405, 18, 18, n, tip(RADIO), 'dot')),
+].join('');
+
+$('#cd5').innerHTML = [
+  emblem(56, 27, 30), T(144, 43, 'PIONEER', 'logo'), T(335, 48, 'MULTI-PLAY COMPACT DISC PLAYER', '', 12), T(517, 43, 'PD-M455', 'model', 25),
+  T(111, 72, 'STANDBY', '', 10), box(107, 79, 7, 7, 'dot'), T(111, 105, 'POWER'), B(58, 114, 105, 47, 'CD player power', tip('Turns the real CD player on. On this page, the Power button on the receiver turns the mic on.'), 'k pw'), T(111, 180, 'STANDBY/ON', '', 10),
+  T(426, 148, '6-DISC MULTI-PLAY', 'cond or', 21), T(425, 167, 'TRUE 1-BIT DIRECT LINEAR CONVERSION SYSTEM', '', 9.5),
+  // magazine: lights up with the live sound picture
+  box(60, 187, 640, 161, 'recess'), B(87, 209, 61, 109, 'Eject: empty all six discs', 'id="eject"', 'k', '<span style="display:block;height:60px">EJECT</span>▲'),
+  box(190, 205, 485, 115, 'mag'), '<svg style="left:210px;top:274px" width="72" height="28" fill="none" stroke="#d08a3c" stroke-width="1.8" aria-hidden="true">' + [0, 1, 2, 3, 4, 5].map(i => `<ellipse cx="${14 + i * 8.6}" cy="14" rx="9" ry="12" transform="rotate(18 ${14 + i * 8.6} 14)"/>`).join('') + '</svg>', ...[1, 2, 3, 4, 5, 6].flatMap(n => [T(299, 208 + n * 15.5, n, '', 10), `<div class="bar" style="left:308px;top:${202 + n * 15.5}px"></div>`]),
+  box(370, 274, 286, 2, 'gl'), T(462, 295, '6-DISC MULTI-PLAY', 'or', 9), emblem(551, 283, 17, '#d08a3c'), T(613, 293, 'PIONEER', 'logo sm or', 13.5), '<div class="sticker" style="left:411px;top:210px">C 3</div>',
+  '<canvas id="scope" width="970" height="230" aria-label="Live picture of the sound"></canvas>', ...[['10k', 218], ['1k', 263], ['100', 307]].map(([s, y]) => T(657, y, s, 'hz', 11)),
+  // display window
+  T(1240, 30, '1-BIT·DLC', 'cond', 19), box(728, 46, 542, 126, 'glass'), T(812, 84, 'CD-DECK SYNCHRO', 'cond up', 19),
+  T(777, 115, 'COMPACT', '', 7), T(777, 128, 'disc', 'cond', 25), T(777, 143, 'DIGITAL AUDIO', '', 6), box(808, 107, 66, 39, 'sr'),
+  box(908, 58, 344, 98, 'vfd'), T(1042, 67, 'DISC NO.', '', 10), T(1101, 67, 'TRACK', '', 10), T(1159, 67, 'MIN', '', 10), T(1212, 67, 'SEC', '', 10),
+  T(966, 76, 'REPEAT', 'ghost it', 10.5, 'vrep'), T(966, 92, 'HI-LITE', 'ghost it', 10.5, 'vhi'), T(966, 108, 'HALF', 'ghost it', 10.5, 'vhalf'), T(966, 124, 'MIC ON', 'ghost it', 10.5, 'vmic'), box(926, 138, 80, 1.5, 'rd'),
+  '<span class="seg s7 ghost" style="left:1026px;top:78px;font-size:25px">8-88</span><span class="seg s7 g" id="dno" style="left:1026px;top:78px;font-size:25px"></span>', T(1121, 90, '▷', 'g', 14, 'vplay'),
+  '<span class="seg s7 ghost" style="left:1138px;top:78px;font-size:25px">88:88</span><span class="seg s7 g" id="clock" style="left:1138px;top:78px;font-size:25px"></span>', ...[1, 2, 3, 4, 5, 6].map(n => `<span class="cc" style="left:${1021 + 31 * n}px;top:127px">${n}</span>`),
+  // keys
+  box(728, 190, 542, 36, 'recess'), ...[0, 1, 2, 3, 4, 5].map(i => B(732 + 89.3 * i, 193, 88, 30, 'Disc ' + (i + 1), `data-disc="${i}"`, 'k', 'DISC ' + (i + 1))),
+  box(728, 245, 542, 107, 'recess'), B(732, 249, 88, 36, 'Repeat: play the clip over and over', 'id="loop" aria-pressed="false"', 'k', 'REPEAT'), B(820, 249, 88, 36, 'Auto Fader', tip('Fades the music in and out for taping. Leave it off.'), 'k', 'AUTO FADER'), B(908, 249, 88, 36, 'Time', tip('Changes what the time display shows. It does not affect the sound.'), 'k', 'TIME'), T(1133, 268, 'ANTI-RESONANCE & VIBRATION DESIGN', '', 10),
+  B(732, 289, 88, 59, 'Random Play', tip('Plays tracks in any order. It does not affect the sound.'), 'k big', 'RANDOM\nPLAY'), B(820, 289, 88, 59, 'Hi-Lite Scan: play only the high notes', 'id="highs"', 'k big', 'HI-LITE\nSCAN'), B(908, 289, 88, 59, 'Stop', 'id="stop"', 'k big', '■'), B(996, 289, 89, 59, 'Pause', 'id="pause"', 'k big', '❙❙'), B(1085, 289, 181, 59, 'Play', 'id="play"', 'k big', '▶'),
+  // right side
+  T(1443, 40, 'TRACK SEARCH', '', 11.5), T(1443, 92, 'MANUAL SEARCH', '', 11.5), ...[50, 102, 155, 207].map(y => box(1296, y, 294, 34, 'recess')),
+  B(1299, 53, 143, 28, 'Previous disc', 'data-step="-1"', 'k', '❙◀◀'), B(1443, 53, 144, 28, 'Next disc', 'data-step="1"', 'k', '▶▶❙'), B(1299, 105, 143, 28, 'Back one second', 'data-seek="-1"', 'k', '◀◀'), B(1443, 105, 144, 28, 'Ahead one second', 'data-seek="1"', 'k', '▶▶'),
+  B(1299, 158, 143, 28, 'Program', tip('Plays chosen tracks in order. It does not affect the sound.'), 'k', 'PROGRAM'), B(1443, 158, 144, 28, 'Delete this clip', 'id="del"', 'k', 'DELETE'),
+  B(1299, 210, 143, 28, 'Compu Pgm', tip('Helps fit tracks onto a cassette. It does not affect the sound.'), 'k', 'COMPU PGM'), B(1443, 210, 144, 28, 'Time Fade', tip('Fades the disc out at a set time, for taping. Leave it off.'), 'k', 'TIME FADE'),
+  T(1441, 249, 'EDIT', '', 10), box(1370, 249, 50, 1.5, 'line'), box(1462, 249, 50, 1.5, 'line'), box(1370, 243, 1.5, 7, 'line'), box(1511, 243, 1.5, 7, 'line'),
+  box(1298, 267, 290, 82, 'recess'), B(1320, 283, 68, 52, 'ADLC', tip('Her manual is not online, so its exact job is unconfirmed. Play the same song with it on and off, and keep whichever sounds clearer.') + ' data-snd', 'k', '<span class="cond" style="display:block;font-size:19px">ADLC</span>'),
+  T(1448, 280, 'PHONES', '', 10.5), B(1429, 296, 38, 38, 'CD player phones', tip('The best chirp test. Plug headphones in here and turn Level up. If the chirp is still there, it is the player or the disc, not the receiver or speakers.'), 'jack'),
+  T(1523, 280, 'LEVEL', '', 10.5), B(1505, 297, 36, 36, 'Phones level', tip('Volume for headphones plugged into the CD player. It does not change the speakers.'), 'dot'), T(1497, 340, 'MIN', '', 9), T(1552, 340, 'MAX', '', 9),
+].join('');
+all('[data-snd]').forEach(b => b.classList.add('snd'));
+const fit = () => { const w = $('#units').clientWidth; all('.unit').forEach(u => u.style.zoom = w / 1620); };
+addEventListener('resize', fit); fit();
+
+// ---------- state ----------
+let st = { eq: [...FOUND], src: 'cd', bal: 'C', taste: 0, vol: 6, res: {}, spots: {}, log: [] };
+try { Object.assign(st, JSON.parse(localStorage.stereo || '{}')); } catch {}
+let mic = null, ring = [], ringN = 0, wait = null, clips = [], sel = -1, warn = '', armed = false;
+let playing = null, pos = 0, t0 = 0, rate = 1, highs = false, loop = false; // clip player
+const ac = new AudioContext({ sampleRate: 48000 }), scope = $('#scope'), g = scope.getContext('2d', { willReadFrequently: true });
+
+const devOf = r => forQuiet(deviation(r.lv, r.src, r.sr, st.taste), r.quiet || 0);
+const goal = () => st.res.C ? suggest(st.res.C.eq, devOf(st.res.C), st.res.C.src) : [0, 0, 0, 0, 0];
+const moves = s => s.map((v, i) => v === st.eq[i] ? '' : `${NAMES[i]} to ${sign(v)}`).filter(Boolean).join(', ');
+
+function toneNote() { // [five letters for the display, heading, advice]
+  const { L, R, C } = st.res, r = st.res[st.bal], src = st.src === 'cd' ? '!CD' : '!FM';
+  if (warn) return [src, 'Hold on', warn];
+  if (st.bal !== 'C') {
+    const side = st.bal === 'L' ? 'LEFT' : 'RIGHT';
+    if (!L || !R || L.src !== R.src || L.eq + '' !== R.eq + '') return [side, 'Compare the two speakers', `Turn the real balance knob all the way to one side, put the Mac 3 feet in front of that speaker, and listen. Then do the other side the same way. Tuner static works best for this.\n${L ? 'Left is done. ' : ''}${R ? 'Right is done.' : ''}`];
+    const d = L.lv.map((v, i) => v - R.lv[i]), hf = (d[3] + d[4]) / 2 - (d[0] + d[1] + d[2]) / 3, weak = hf > 0 ? 'right' : 'left';
+    if (Math.abs(hf) > 5) return [side, `The ${weak} speaker is dull`, `Its high notes are about ${Math.round(Math.abs(hf))} dB weaker than the other side. Look for a treble knob on its back, then check its wires. After that, suspect dried-out capacitors or a worn tweeter inside.`];
+    return [side, 'The speakers match', 'Both sides have similar highs, so it is not one bad tweeter. Two 1967 speakers can fade together, though. Set balance back to center and listen again to see if the highs are weak overall.'];
+  }
+  const set = goal();
+  if (!r) return [src, 'Start with the sliders', `In the photos, 100 and 330 are pushed up near +9 while 1k sits below 0. That alone makes music muddy. ${moves(set) ? `Set ${moves(set)}.` : 'They are all set now.'} Then match the on-screen volume to the real knob, play a CD and press Listen.`];
+  const d = devOf(r), m = Math.round(mud(d)), dull = Math.round((d[1] + d[2]) / 2 - d[4]), out = [];
+  if (r.quiet) out.push(`This was ${Math.round(r.quiet)} dB quieter than your loudest reading, so it needs more bass to sound the same.`);
+  if (set + '' === r.eq + '' && r.quiet) return ['GOOD', 'Good for low volume', out.join(' ') + ' The sliders already allow for that.'];
+  if (set + '' === r.eq + '' && dull > 5) return ['CLOSE', 'Leave the sliders here', `The bass and voices are close enough. The highest notes still read ${dull} dB low, and the sliders have done what they can. That could be the song or the speakers. Tuner static will tell you which.`];
+  if (set + '' === r.eq + '') return ['GOOD', 'Sounds balanced', 'Nothing is far enough off to be worth moving. If it still sounds dull to you, press Brighter.'];
+  if (st.eq + '' === set + '') return [src, 'Listen again', 'The sliders have moved since the last reading. Play the same thing at the same volume and press Listen to check the result.'];
+  if (m > 3) out.push(`The bass is ${m} dB too strong next to voices.`);
+  if (m < -3) out.push(`The bass is ${-m} dB too weak next to voices.`);
+  if (dull > 5) out.push(`The highest notes are ${dull} dB too quiet.`);
+  if (set[4] === 6 && d[4] < -8) out.push('That is more than the 10k slider can fix. On 1967 speakers, suspect dried-out capacitors inside.');
+  out.push(`Set ${moves(set)}. Press "I moved them", then listen again.`);
+  if (r.src === 'cd') out.push('CD music is a rough guide, since every song differs. Tuner static is steadier.');
+  return m > 3 ? ['MUDDY', 'Muddy', out.join(' ')] : dull > 5 ? ['DULL', 'Muffled', out.join(' ')] : [m < -3 ? 'THIN' : 'CLOSE', m < -3 ? 'Thin' : 'A little off', out.join(' ')];
+}
+function chirpNote() {
+  const { player: a, paused: b } = st.spots, found = ['player', 'paused'].filter(k => st.spots[k] != null).map((k, i) => `Test ${k === 'player' ? 1 : 2} caught ${st.spots[k]} noise${st.spots[k] === 1 ? '' : 's'}.`).join(' ');
+  if (a > 2) return found + ' The CD player itself is making noise. That points to its laser or disc motor, not the speakers. Try another disc, then a lens-cleaning disc.';
+  if (b > 2) return found + ' There is noise with no music playing, so it comes from the receiver, wiring or speakers. With the power off, run every slider and knob end to end 20 times, and re-seat the speaker wires.';
+  if (a != null && b != null) return found + ' So the player and receiver are not making it on their own. Try another store-bought disc.\nIf the person hearing it wears hearing aids, try a Music setting or take them out for one song. Some hearing aids add chirps to music.';
+  return (found && found + '\n') + 'Press Power and play the CD. When someone hears it, press "I hear it!" on the remote or the H key. It keeps the last 6 seconds.\nThen run both tests, 15 seconds each, with everyone quiet.';
+}
+function draw() {
+  try { localStorage.stereo = JSON.stringify(st); } catch {}
+  const s = goal(), r = st.res[st.bal], [word, h, text] = toneNote();
+  s.forEach((v, i) => { $('#eq' + i).value = st.eq[i]; const e = $('#goal' + i); e.hidden = v === st.eq[i]; e.style.left = EX[i] + 'px'; e.style.top = Y0 - v * DB + 'px'; e.firstChild.textContent = sign(v); });
+  big(s);
+  if (!wait) $('#main').textContent = word;
+  $('#toneh').textContent = h; $('#tone').textContent = text; $('#chirp').textContent = chirpNote();
+  if (!wait) { $('#num').textContent = r ? String(Math.min(99, Math.abs(Math.round(mud(devOf(r)))))).padStart(2, '!') : '--'; $('#unit').textContent = r ? 'dB' : 'ch'; $('#unitlab').textContent = r ? (mud(devOf(r)) < 0 ? 'BASS −' : 'BASS +') : 'STATION'; $('#mode').textContent = mic ? 'MIC\nON' : 'TUNING\nAUTO'; }
+  all('[data-src]').forEach(b => b.ariaPressed = b.dataset.src === st.src);
+  $('#balk').style.setProperty('--a', { L: -140, C: 0, R: 140 }[st.bal] + 'deg'); $('#bal').value = { L: -1, C: 0, R: 1 }[st.bal];
+  $('#volk').style.setProperty('--a', (st.vol - 15) * 10 + 'deg'); $('#vol').value = st.vol; $('#volt').textContent = st.vol.toFixed(1).padStart(4, '!'); all('.vn').forEach((e, i) => e.classList.toggle('on', i === Math.round(st.vol)));
+  $('#tastet').textContent = st.taste ? `TONE ${sign(st.taste * 4)}` : 'TONE';
+  all('[data-disc]').forEach((b, i) => { b.ariaPressed = i === sel; }); all('.cc').forEach((c, i) => c.classList.toggle('on', !!clips[i]));
+  for (const id of ['slow', 'save']) $('#' + id).disabled = sel < 0;
+  $('#loop').ariaPressed = loop; $('#cd5').classList.toggle('lit', !!mic || sel >= 0); glow(); logbook(); bands();
+}
+const now = () => { const d = clips[sel] ? clips[sel].x.length / clips[sel].sr : 0, p = playing ? pos + (ac.currentTime - t0) * rate : pos; return loop && d ? p % d : Math.min(p, d); };
+function glow() { // CD player display
+  const t = mic ? ringT : now(), two = v => String(Math.floor(v)).padStart(2, '0');
+  $('#dno').textContent = sel >= 0 ? `${sel + 1}-01` : '--!!'; $('#clock').textContent = mic || sel >= 0 ? two(t / 60 % 100) + ':' + two(t % 60) : '--:--';
+  for (const [id, on] of [['vplay', playing], ['vrep', loop], ['vhi', playing && highs], ['vhalf', playing && rate < 1], ['vmic', mic]]) $('#' + id).className = `p it ${on ? 'g' : 'ghost'}`;
+}
+setInterval(glow, 250);
+const marks = n => { n = Math.abs(n) / 2; return `${Math.floor(n) || ''}${n % 1 ? '½' : ''} mark${n > 1 ? 's' : ''}`; }; // one printed mark = 2 dB
+function big(s) {
+  const still = moves(s) === '', y = v => (14 - v) / 28 * 100 + '%';
+  $('#bigh').textContent = still ? 'The sliders are where they should be' : 'Move the real sliders to here';
+  $('#bigp').textContent = still ? 'Nothing to move. Press Listen to check the result.' : 'Orange is where each one goes. The dashed box is where it is now.';
+  $('#movedgo').textContent = still ? 'Listen again' : 'I moved them. Listen again';
+  $('#big .cols').innerHTML = s.map((v, i) => { const now = st.eq[i], d = v - now; return `<div class="${d ? '' : 'stay'}"><h3>${NAMES[i]}</h3><small>${HEAR[i].split(':')[0]}</small><div class="track">${[14, 12, 10, 8, 6, 4, 2, 0, -2, -4, -6, -8, -10, -12, -14].map(t => `<s class="${t % 10 ? '' : 'm'}" style="top:${y(t)}"></s><s class="l ${t % 10 ? '' : 'm'}" style="top:${y(t)}"></s>${t % 10 ? '' : `<u style="top:${y(t)}">${sign(t)}</u>`}`).join('')}<i style="top:${y(now)}"></i><b style="top:${y(v)}"></b></div><strong>${sign(v)}</strong><em>${v ? `${marks(v)} ${v > 0 ? 'above' : 'below'} 0` : 'on the 0 line'}</em><em>${d ? `${d > 0 ? '▲ Up' : '▼ Down'} ${marks(d)}` : 'Leave it'}</em></div>`; }).join('');
+}
+const HEAR = ['Bass: drums, organ pedals, low piano', 'Warmth: cello, low voices, left-hand piano', 'Middle: most of a singer\'s voice, melody', 'Clarity: words, violins, piano attack', 'Sparkle: bells, cymbals, air'];
+function bands() {
+  $('#bands').innerHTML = NAMES.map((n, i) => { const v = st.eq[i], x = 2 ** (v / 10); return `<div><b>${n}</b><span>${HEAR[i]}</span><i style="margin-left:${50 + Math.min(0, v) / 14 * 50}%;width:${Math.abs(v) / 14 * 50}%"></i><em>${sign(v)}: ${Math.abs(v) < 1 ? 'as recorded' : `about ${x > 1 ? `${x.toFixed(1)} times as loud` : `${Math.round((1 - x) * 100)}% quieter`}`}</em></div>`; }).join('');
+}
+const say = (h, t) => { $('#tiph').textContent = h; $('#tip').textContent = t; };
+
+// ---------- mic ----------
+let ringT = 0; // seconds the mic has been on
+async function power(on) {
+  if (on === !!mic) return true;
+  if (!on) {
+    mic.stream.getTracks().forEach(t => t.stop()); mic.proc.disconnect(); mic = null; wait?.done(null);
+    $('#power').ariaPressed = false; level(-1); draw(); return true;
+  }
+  stop();
+  try {
+    await ac.resume();
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    // ponytail: ScriptProcessor is deprecated but works in Chrome; move to AudioWorklet if it's ever removed
+    const proc = ac.createScriptProcessor(2048, 1, 1), t = stream.getAudioTracks()[0], s = t.getSettings?.() || {};
+    ac.createMediaStreamSource(stream).connect(proc).connect(ac.destination);
+    proc.onaudioprocess = e => chunk(e.inputBuffer.getChannelData(0).slice());
+    mic = { stream, proc }; ring = []; ringN = ringT = 0; sel = -1; warn = '';
+    $('#power').ariaPressed = true; say('Listening with', t.label || 'the default mic');
+    if (s.noiseSuppression || s.echoCancellation) warn = 'This browser is filtering the mic, so readings will be off. Use Chrome.';
+    wipe(); draw(); return true;
+  } catch (e) {
+    warn = e.name === 'NotAllowedError' ? 'The mic is blocked. Allow it from the icon in the address bar, and in System Settings under Privacy & Security, Microphone. Or press Tape 1 to open a recording.' : 'No mic found: ' + e.message;
+    draw(); return false;
+  }
+}
+function countdown() {
+  const left = Math.max(0, Math.ceil((wait.n - ringN) / ac.sampleRate)), two = String(Math.min(left, wait.sec)).padStart(2, '0');
+  $('#mode').textContent = 'LISTEN-\nING'; $('#main').textContent = `!!${two}!`;
+  wait.btn.textContent = `${+two} s`; wait.btn.style.setProperty('--p', Math.min(100, ringN / wait.n * 100) + '%');
+}
+const last = sec => { // newest seconds of sound
+  const a = new Float32Array(ringN); let o = 0; for (const c of ring) { a.set(c, o); o += c.length; }
+  return a.subarray(Math.max(0, a.length - Math.round(sec * ac.sampleRate)));
+};
+function chunk(x) { // about 43 ms of sound
+  ring.push(x); ringN += x.length; ringT += x.length / ac.sampleRate;
+  while (ringN > 30 * ac.sampleRate) ringN -= ring.shift().length;
+  level((20 * Math.log10(rms(x) + 1e-9) + 70) / 60);
+  g.drawImage(scope, -4, 0); column(scope.width - 4, 4, scope.height, fftMag(hann(x)), ac.sampleRate, 30);
+  if (wait) { countdown(); if (ringN >= wait.n) wait.done(last(wait.sec)); }
+}
+async function listen(sec, btn) {
+  if (wait || !await power(true)) return null;
+  ring = []; ringN = 0; warn = ''; const label = btn.innerHTML, busy = [$('#listen'), ...all('[data-spot]')];
+  busy.forEach(b => b.disabled = true); btn.classList.add('count');
+  const x = await new Promise(done => wait = { sec, btn, n: (sec + 0.5) * ac.sampleRate, done }); // first half second is the key click
+  wait = null; busy.forEach(b => b.disabled = false); btn.classList.remove('count'); btn.innerHTML = label;
+  if (x && rms(x) < 1e-5) { warn = 'The Mac is hearing pure silence. Check System Settings, Privacy & Security, Microphone, and allow Chrome.'; draw(); return null; }
+  draw(); return x;
+}
+const level = v => $('#lvl').style.setProperty('--v', Math.max(0, Math.min(1, v)) * 100 + '%');
+
+// ---------- pictures ----------
+function wipe() { g.fillStyle = '#0b0301'; g.fillRect(0, 0, scope.width, scope.height); }
+function column(x, w, H, m, sr, top) { // one slice of spectrogram, log pitch, amber like the display
+  for (let y = 0; y < H; y += 2) {
+    const hz = 80 * 175 ** (1 - y / H), k = Math.min(m.length - 1, Math.round(hz * m.length * 2 / sr)), tilt = 3 * Math.log2(hz / 1000); // lift highs so chirps show
+    const v = Math.max(0, Math.min(1, (20 * Math.log10(m[k] + 1e-9) + tilt - top + 70) / 70));
+    g.fillStyle = `rgb(${11 + 244 * v ** 1.3},${3 + 215 * v ** 2.2},${1 + 150 * v ** 4})`; g.fillRect(x, y, w, 2);
+  }
+}
+function picture(c) {
+  wipe(); const N = 2048, cols = [];
+  for (let x = 0; x < scope.width; x += 4) { const i = Math.floor(x / scope.width * (c.x.length - N)); cols.push(fftMag(hann(c.x.subarray(i, i + N)))); }
+  let top = -99; for (const m of cols) for (let k = 5; k < m.length; k++) top = Math.max(top, 20 * Math.log10(m[k] + 1e-9));
+  cols.forEach((m, i) => column(i * 4, 4, scope.height, m, c.sr, top));
+}
+
+// ---------- clips ----------
+function keep(x, sr) {
+  if (x.length < sr / 2) return;
+  if (clips.length === 6) clips.shift();
+  clips.push({ x: x.slice(), sr }); say(`Saved on disc ${clips.length}`, `Press DISC ${clips.length} on the CD player to hear it back. HI-LITE SCAN plays only the high notes. Half speed is on the remote.`); draw();
+}
+function pick(i) { if (!clips[i]) return say(`Disc ${i + 1} is empty`, 'Press "I hear it!" on the remote to fill the next disc with the last 6 seconds.'); power(false); stop(); sel = i; picture(clips[i]); play(1); }
+function stop(at = 0) { if (playing) { playing.onended = null; playing.stop(); playing = null; } pos = at; glow(); }
+function play(r = 1, hi = false, from = 0) {
+  if (sel < 0) return clips.length ? pick(clips.length - 1) : pick(0);
+  power(false); stop(from); ac.resume(); rate = r; highs = hi;
+  const c = clips[sel], b = ac.createBuffer(1, c.x.length, c.sr), n = ac.createBufferSource(), v = ac.createGain();
+  b.copyToChannel(c.x, 0); n.buffer = b; n.playbackRate.value = r; n.loop = loop;
+  v.gain.value = 0.9 / c.x.reduce((p, s) => Math.max(p, Math.abs(s)), 1e-4) * (hi ? 4 : 1); let end = n.connect(v);
+  if (hi) for (let i = 0; i < 2; i++) { const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1500; end = end.connect(f); }
+  end.connect(ac.createDynamicsCompressor()).connect(ac.destination); n.onended = () => stop(); n.start(0, from); playing = n; t0 = ac.currentTime; draw();
+}
+// Every recording goes in the log with its settings, and a copy (numbers plus sound) goes to data/ on this Mac.
+const KIND = { listen: 'Listen', file: 'Opened file', heard: 'I hear it!', player: 'Test 1', paused: 'Test 2' };
+let saved = true;
+const put = (name, body) => fetch('data/' + name, { method: 'PUT', body }).then(r => { saved = r.ok; }, () => { saved = false; }).then(logbook);
+function record(kind, x, sr, extra = {}) {
+  const lv = levels(x, sr), d = deviation(lv, st.src, sr), t = new Date(), at = new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 19);
+  const e = { id: at.replaceAll(':', '-'), at, kind, volume: kind === 'player' ? 0 : st.vol, eq: [...st.eq], source: st.src, balance: st.bal, loud: +(20 * Math.log10(rms(x) + 1e-9)).toFixed(1), bass: Math.round(mud(d)), highs: Math.round(d[4] - (d[1] + d[2]) / 2), bands: lv.map(v => +v.toFixed(1)), rate: sr, ...extra };
+  st.log.push(e); if (st.log.length > 60) st.log.shift(); put(e.id + '.json', JSON.stringify(e)); put(e.id + '.wav', wav(x, sr)); draw();
+}
+function change() { // plain words for what differs between the last two like-for-like recordings
+  const [a, b] = st.log.filter(e => e.kind === 'listen').slice(-2); if (!b) return '';
+  if (a.source !== b.source || a.balance !== b.balance) return 'The last two used a different source or speaker, so they can\'t be compared.';
+  const vol = a.volume !== b.volume, eq = a.eq + '' !== b.eq + '', db = Math.round(b.loud - a.loud), tone = [['bass', b.bass - a.bass], ['highs', b.highs - a.highs]].filter(([, v]) => Math.abs(v) >= 3).map(([n, v]) => `${n} ${Math.abs(v)} dB ${v > 0 ? 'stronger' : 'weaker'}`).join(', ');
+  const what = `${vol ? `volume ${a.volume} to ${b.volume}` : ''}${vol && eq ? ' and ' : ''}${eq ? 'sliders moved' : ''}` || 'same settings';
+  return `Last two: ${what}. ${db ? `${Math.abs(db)} dB ${db > 0 ? 'louder' : 'quieter'}` : 'Same loudness'}, ${tone || 'same tone'}.${vol && eq ? ' Change one thing at a time to know which did it.' : ''}`;
+}
+function logbook() {
+  const first = st.log.find(e => e.kind === 'listen'), body = $('#log tbody'); body.textContent = '';
+  for (const e of st.log.slice(-12).reverse()) {
+    const tr = body.insertRow(), tone = e.kind === 'listen' || e.kind === 'file', db = first ? Math.round(e.loud - first.loud) : 0;
+    const cells = [new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), KIND[e.kind], '', e.source === 'cd' ? 'CD' : 'FM static', { L: 'Left', C: 'Both', R: 'Right' }[e.balance], e.eq.map(sign).join(' / '), tone ? (e === first ? 'baseline' : `${sign(db)} dB`) : '', tone ? `${sign(e.bass)} dB` : '', tone ? `${sign(e.highs)} dB` : '', e.noises == null ? '' : `${e.noises} noises`];
+    cells.forEach(c => tr.insertCell().textContent = c);
+    const v = document.createElement('input'); Object.assign(v, { type: 'number', min: 0, max: 30, step: 0.5, value: e.volume, ariaLabel: 'Volume for this recording' });
+    v.onchange = () => { e.volume = Math.max(0, Math.min(30, +v.value || 0)); put(e.id + '.json', JSON.stringify(e)); draw(); }; tr.cells[2].append(v);
+  }
+  $('#log table').hidden = !st.log.length; $('#change').textContent = st.log.length ? change() : 'Nothing recorded yet. Turn the on-screen VOLUME knob to match the real one, leave the laptop in one spot, and press Listen.';
+  $('#where').textContent = saved ? 'Each recording is kept on this Mac in stereo-tuner/data. It includes any talking in the room.' : 'Copies are not being saved. Start the page with start.sh to keep them.';
+}
+function measured(x, sr, kind) {
+  if (rms(x) < 0.0006) warn = 'Too quiet to judge. Turn the music up or move the Mac closer, then listen again.';
+  else if (x.reduce((n, v) => n + (Math.abs(v) > 0.985), 0) > x.length / 1000) warn = 'Too loud for the mic. Turn it down a little, then listen again.';
+  else {
+    const loudest = Math.max(...st.log.filter(e => e.kind === 'listen' && e.source === st.src).map(e => e.loud)), q = loudest - 20 * Math.log10(rms(x));
+    warn = ''; st.res[st.bal] = { lv: levels(x, sr), sr, src: st.src, eq: [...st.eq], quiet: q > 4 && isFinite(q) ? q : 0 }; // under 4 dB is just the song
+    return record(kind, x, sr); }
+  draw();
+}
+
+// ---------- controls ----------
+const click = (s, fn) => all(s).forEach(b => b.addEventListener('click', e => fn(b, e)));
+click('[data-tip]', b => say(b.title.replace('\n', ' '), b.dataset.tip));
+NAMES.forEach((_, i) => $('#eq' + i).oninput = e => { st.eq[i] = +e.target.value; draw(); });
+click('[data-eq]', b => { st.eq = { found: [...FOUND], flat: [0, 0, 0, 0, 0], goal: goal() }[b.dataset.eq]; draw(); });
+click('#power', () => power(!mic));
+click('#listen', async () => { const x = await listen(20, $('#listen')); if (x) { measured(x, ac.sampleRate, 'listen'); if (!warn && st.bal === 'C') $('#big').showModal(); } });
+click('#showbig', () => $('#big').showModal()); click('#bigclose', () => $('#big').close());
+click('#movedgo', () => { $('#big').close(); st.eq = goal(); draw(); $('#listen').click(); });
+click('[data-src]', b => { st.src = b.dataset.src; warn = ''; if (st.src === 'fm') say('Tuner static', 'Press TUNER on the receiver and tune FM to steady hiss with no station. If it goes silent, press FM MODE. Then press Listen.'); draw(); });
+$('#bal').oninput = e => { st.bal = { '-1': 'L', 0: 'C', 1: 'R' }[e.target.value]; warn = ''; draw(); };
+$('#vol').oninput = e => { st.vol = +e.target.value; draw(); }; // arrow keys
+const dial = e => { const b = $('#vol').getBoundingClientRect(), a = Math.atan2(e.clientX - b.x - b.width / 2, b.y + b.height / 2 - e.clientY) * 180 / Math.PI; st.vol = Math.max(0, Math.min(30, Math.round((a / 10 + 15) * 2) / 2)); draw(); };
+$('#vol').onpointerdown = e => { e.preventDefault(); e.target.focus(); e.target.setPointerCapture(e.pointerId); dial(e); };
+$('#vol').onpointermove = e => { if (e.target.hasPointerCapture(e.pointerId)) dial(e); };
+click('#warm', () => { st.taste = Math.max(-1.5, st.taste - 0.25); draw(); });
+click('#bright', () => { st.taste = Math.min(1.5, st.taste + 0.25); draw(); });
+click('#which', b => {
+  const on = $('#units').classList.toggle('show'); b.ariaPressed = on;
+  if (on) say('Only the lit ones change the sound', 'The equalizer matters most. Then ADLC, Tape 2 Monitor (should be out), Speakers A and B, and Balance (center).\nNothing else on the CD player should change the tone. Look behind the 1967 speakers too, in case there is a treble knob.');
+});
+click('#clearlog', () => { if (!armed) { armed = true; setTimeout(() => armed = false, 5000); $('#clearlog').textContent = 'Press again to clear'; setTimeout(() => $('#clearlog').textContent = 'Clear list', 5000); return; } armed = false; st.log = []; st.res = {}; st.spots = {}; draw(); });
+click('#tape', () => $('#file').click());
+$('#file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const b = await ac.decodeAudioData(await f.arrayBuffer()), x = b.getChannelData(0); keep(x.subarray(0, 30 * b.sampleRate), b.sampleRate); measured(x.subarray(0, 60 * b.sampleRate), b.sampleRate, 'file'); }
+  catch { warn = 'That file could not be opened as sound.'; draw(); }
+};
+const hear = async () => { if (mic) { const x = last(6); keep(x, ac.sampleRate); if (x.length > ac.sampleRate / 2) record('heard', x, ac.sampleRate); } else if (await power(true)) say('Now listening', 'Press "I hear it!" again the moment the noise happens.'); };
+click('#hear', hear);
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'h' && !e.repeat && !e.metaKey && !e.ctrlKey) hear(); });
+click('[data-disc]', b => pick(+b.dataset.disc));
+click('[data-step]', b => clips.length && pick((Math.max(sel, 0) + +b.dataset.step + clips.length) % clips.length));
+click('[data-seek]', b => { if (sel >= 0) play(rate, highs, Math.max(0, Math.min(now() + +b.dataset.seek, clips[sel].x.length / clips[sel].sr - 0.1))); });
+click('#stop', () => stop()); click('#play', () => play(1, false, playing ? 0 : pos)); click('#pause', () => playing ? stop(now()) : play(rate, highs, pos));
+click('#slow', () => play(0.5)); click('#highs', () => play(1, true)); click('#loop', () => { loop = !loop; if (playing) playing.loop = loop; draw(); });
+click('#del', () => { if (sel < 0) return say('Delete', 'Pick a disc first, then press Delete to erase that clip.'); stop(); clips.splice(sel, 1); sel = -1; draw(); });
+click('#eject', () => { if (!clips.length) return say('Eject', 'Nothing is saved yet, so there is nothing to eject.'); if (!armed) { armed = true; setTimeout(() => armed = false, 5000); return say('Empty all the discs?', 'Press Eject again to erase every saved clip.'); } armed = false; stop(); clips = []; sel = -1; say('Ejected', 'All six discs are empty.'); draw(); });
+click('#save', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(wav(clips[sel].x, clips[sel].sr)); a.download = `stereo-noise-${sel + 1}.wav`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3); });
+click('[data-spot]', async b => {
+  const x = await listen(15, b); if (!x) return;
+  const n = noises(x, ac.sampleRate); st.spots[b.dataset.spot] = n.length; if (n.length) keep(x, ac.sampleRate); record(b.dataset.spot, x, ac.sampleRate, { noises: n.length, times: n.map(e => ({ at: +e.t.toFixed(2), hz: Math.round(e.hz) })) });
+});
+wipe(); draw();
+}
+</script>
+</body>
+</html>
