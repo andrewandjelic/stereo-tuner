@@ -2,13 +2,38 @@
 
 Listens to a stereo through your laptop's microphone and shows where to set its equalizer sliders. Built for a family Pioneer SX-201 receiver and PD-M455 CD player that sounded muddy, so the page looks like them.
 
+**Try it: [andrewandjelic.com/stereo-tuner](https://andrewandjelic.com/stereo-tuner/)** (use Chrome on a laptop, and allow the microphone)
+
 ![The page, drawn as the two Pioneer units with a remote](docs/panel.jpg)
 
 After each 20-second listen, it shows where to move the real sliders:
 
 ![Large slider guide showing the target and current position of each slider](docs/levels.jpg)
 
-## Run it
+## See the sound
+
+Click the spectrogram, press F, or press **View** on any recording to fill the screen. Low notes are at the bottom, high notes at the top, and brighter means louder. The five lines are the five sliders. These are real recordings of the stereo.
+
+**Before:** the energy is packed into the bottom, and the top is nearly black. It sounded muddy and muffled.
+
+![Spectrogram of the first recording, bright below 500 Hz and dark above 3 kHz](docs/sound-muddy.jpg)
+
+**After moving the sliders:** the sound reaches all the way up. It's a different song, so some of the change is the music.
+
+![Spectrogram of a later recording, with energy spread from bass to treble](docs/sound-balanced.jpg)
+
+**FM static:** the same hiss at every pitch, so any dark band comes from the stereo or the room, not the song.
+
+![Spectrogram of FM static, with a darker band near 1 kHz](docs/sound-static.jpg)
+
+Every recording is logged with its volume and slider settings, and the page explains why the levels matter:
+
+![The recordings list and the start of the FAQ](docs/recordings.jpg)
+
+## Run your own copy
+
+The website keeps nothing after you close the tab. Your own copy saves every recording.
+
 
 You need Python 3 and Chrome. Nothing to install.
 
@@ -33,7 +58,9 @@ It also helps track down odd noises. Press **I hear it!** (or H) to keep the las
 
 ## Recordings and privacy
 
-Every recording is saved in `data/` on your computer, including any talking in the room. Git ignores that folder. The server only accepts connections from your own computer. The page loads two fonts from the web, and nothing else leaves your machine.
+Your sound is never uploaded, on the website or in your own copy. The page only loads fonts from the web.
+
+Your own copy saves each recording in `data/` on your computer, including any talking in the room. Git ignores that folder, and the server only accepts connections from your own computer.
 
 ## Limits
 

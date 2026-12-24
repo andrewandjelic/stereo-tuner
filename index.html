@@ -113,6 +113,16 @@ main{max-width:1640px;margin:auto;padding:10px 14px 0}
 .acts button{min-height:54px;padding:0 28px;border-radius:9px;font-size:18px;font-weight:700;background:#3a3734;color:#fff3cf}.acts #movedgo{background:linear-gradient(#ffcb70,#f59a1d);color:#1d0f00}
 @media(max-width:760px){#big{padding:16px 10px}.cols{gap:4px}.track u{display:none}.cols strong{font-size:34px}.cols em,.cols small{font-size:13px}.track s{display:none}}
 
+/* full-screen spectrogram */
+#full{position:fixed;inset:0;z-index:50;overflow:hidden;background:#0b0301;color:#ffe2a6}
+#wide{display:block;width:100%;height:100%}
+#full h2,#axes span{position:absolute;margin:0;text-shadow:0 0 4px #000,0 0 8px #000,0 1px 2px #000}
+#full h2{left:140px;top:16px;right:140px;text-align:center;font:700 20px/1.3 system-ui}
+#axes i{position:absolute;left:0;right:0;height:1px;background:#ffd98a40}#axes span{font:600 15px/1 system-ui;translate:0 -130%}#axes span.t{bottom:12px;translate:-50% 0}
+#axes b{font:18px/1 var(--wide);margin-right:8px}
+#fullx{position:absolute;top:14px;right:20px;min-height:44px;padding:0 20px;border-radius:9px;font-size:16px;font-weight:700;background:#3a3734;color:#fff3cf}
+#scope{cursor:zoom-in}#log td button{padding:4px 12px;border:1px solid #b9b29c;border-radius:5px;background:#fff;color:#2a2118}
+
 /* remote */
 .remote{align-self:start;display:grid;gap:7px;padding:14px 14px 18px;border-radius:16px 16px 22px 22px;background:linear-gradient(90deg,#0c0c0c,#2d2b29 8%,#222120 90%,#080808);box-shadow:0 12px 20px #000a,inset 0 1px #777066}
 .remote b{font:12px/1 var(--wide);text-align:center;margin-top:7px}
@@ -155,6 +165,7 @@ td input{width:64px;padding:3px 6px;border:1px solid #a99f86;border-radius:4px;b
   <b>PIONEER</b>
   <button class="go" id="listen">Listen 20 seconds</button>
   <button id="showbig">Show slider levels</button>
+  <button id="showfull">Full-screen sound</button>
   <button data-eq="goal">I moved them</button>
   <div class="two"><button data-eq="flat">All at 0</button><button data-eq="found">Photos</button></div>
   <b id="tastet">TONE</b>
@@ -175,7 +186,7 @@ td input{width:64px;padding:3px 6px;border:1px solid #a99f86;border-radius:4px;b
 Then plug them into the receiver. If that sounds clear, the 1967 speakers are the weak link.
 Touch any button above to see what the real one does.</p></div>
  <div class="note wide" id="log"><h2>Recordings</h2><p id="change"></p>
-  <div class="scroll"><table hidden><thead><tr><th>Time<th>What<th>Volume<th>Source<th>Speakers<th>EQ 100 / 330 / 1k / 3.3k / 10k<th>Loudness<th>Bass vs. voice<th>Highs vs. voice<th>Chirps</thead><tbody></tbody></table></div>
+  <div class="scroll"><table hidden><thead><tr><th>Time<th>What<th>Volume<th>Source<th>Speakers<th>EQ 100 / 330 / 1k / 3.3k / 10k<th>Loudness<th>Bass vs. voice<th>Highs vs. voice<th>Chirps<th>Sound</thead><tbody></tbody></table></div>
   <p class="foot"><span id="where"></span> <button id="clearlog">Clear list</button></p></div>
  <div class="note wide" id="faq"><h2>Why are we changing the levels?</h2>
   <p class="lead">The sliders were making the low notes much louder than the CD intended, and low notes cover up voices. Bringing them down lets the rest come through.</p>
@@ -194,6 +205,7 @@ Touch any button above to see what the real one does.</p></div>
    <div><h3>What can't the sliders fix?</h3><p>Chirps, skips and worn parts. Those come from the disc, the CD player, the speakers or a hearing aid, which is what the chirp tests are for.</p></div>
   </div></div>
 </section>
+<div id="full" role="dialog" aria-labelledby="fullh" hidden><canvas id="wide"></canvas><div id="axes"></div><h2 id="fullh"></h2><button id="fullx">Close</button></div>
 <dialog id="big" aria-labelledby="bigh"><h2 id="bigh"></h2><p id="bigp"></p><div class="cols"></div><div class="acts"><button id="movedgo">I moved them. Listen again</button><button id="bigclose">Close</button></div></dialog>
 <input type="file" id="file" accept="audio/*,video/*" hidden>
 </main>
@@ -390,7 +402,7 @@ function toneNote() { // [five letters for the display, heading, advice]
   if (m > 3) out.push(`The bass is ${m} dB too strong next to voices.`);
   if (m < -3) out.push(`The bass is ${-m} dB too weak next to voices.`);
   if (dull > 5) out.push(`The highest notes are ${dull} dB too quiet.`);
-  if (set[4] === 6 && d[4] < -8) out.push('That is more than the 10k slider can fix. On 1967 speakers, suspect dried-out capacitors inside.');
+  if (set[4] === 6 && d[4] < -8) out.push(r.src === 'fm' ? 'That is more than the 10k slider can fix. With hiss it is not the song, so suspect the speakers. Old ones can have dried-out capacitors inside.' : 'That is more than the 10k slider can fix. It may just be the song, so check with tuner static before blaming the speakers.');
   out.push(`Set ${moves(set)}. Press "I moved them", then listen again.`);
   if (r.src === 'cd') out.push('CD music is a rough guide, since every song differs. Tuner static is steadier.');
   return m > 3 ? ['MUDDY', 'Muddy', out.join(' ')] : dull > 5 ? ['DULL', 'Muffled', out.join(' ')] : [m < -3 ? 'THIN' : 'CLOSE', m < -3 ? 'Thin' : 'A little off', out.join(' ')];
@@ -477,7 +489,9 @@ function chunk(x) { // about 43 ms of sound
   ring.push(x); ringN += x.length; ringT += x.length / ac.sampleRate;
   while (ringN > 30 * ac.sampleRate) ringN -= ring.shift().length;
   level((20 * Math.log10(rms(x) + 1e-9) + 70) / 60);
-  g.drawImage(scope, -4, 0); column(scope.width - 4, 4, scope.height, fftMag(hann(x)), ac.sampleRate, 30);
+  const m = fftMag(hann(x));
+  g.drawImage(scope, -4, 0); column(g, scope.width - 4, 4, m, ac.sampleRate, 30);
+  if (shown && !shown.x) { wg.drawImage(wide, -step, 0); column(wg, wide.width - step, step, m, ac.sampleRate, 30); $('#fullh').textContent = wait ? `Listening: ${Math.min(wait.sec, Math.max(0, Math.ceil((wait.n - ringN) / ac.sampleRate)))} s left` : 'Live'; }
   if (wait) { countdown(); if (ringN >= wait.n) wait.done(last(wait.sec)); }
 }
 async function listen(sec, btn) {
@@ -493,19 +507,53 @@ const level = v => $('#lvl').style.setProperty('--v', Math.max(0, Math.min(1, v)
 
 // ---------- pictures ----------
 function wipe() { g.fillStyle = '#0b0301'; g.fillRect(0, 0, scope.width, scope.height); }
-function column(x, w, H, m, sr, top) { // one slice of spectrogram, log pitch, amber like the display
-  for (let y = 0; y < H; y += 2) {
-    const hz = 80 * 175 ** (1 - y / H), k = Math.min(m.length - 1, Math.round(hz * m.length * 2 / sr)), tilt = 3 * Math.log2(hz / 1000); // lift highs so chirps show
-    const v = Math.max(0, Math.min(1, (20 * Math.log10(m[k] + 1e-9) + tilt - top + 70) / 70));
-    g.fillStyle = `rgb(${11 + 244 * v ** 1.3},${3 + 215 * v ** 2.2},${1 + 150 * v ** 4})`; g.fillRect(x, y, w, 2);
+const AMBER = Uint32Array.from({ length: 256 }, (_, i) => { const v = i / 255; return 255 << 24 | 1 + 150 * v ** 4 << 16 | 3 + 215 * v ** 2.2 << 8 | 11 + 244 * v ** 1.3; });
+function column(c, x, w, m, sr, top) { // one slice of spectrogram, log pitch, amber like the display
+  const H = c.canvas.height, img = c.createImageData(w, H), px = new Uint32Array(img.data.buffer), db = k => 20 * Math.log10(m[Math.min(m.length - 1, k)] + 1e-9);
+  for (let y = 0; y < H; y++) {
+    const hz = 80 * 175 ** (1 - y / H), k = hz * m.length * 2 / sr, k0 = Math.floor(k), tilt = 3 * Math.log2(hz / 1000); // lift highs so chirps show
+    const v = (db(k0) + (db(k0 + 1) - db(k0)) * (k - k0) + tilt - top + 70) / 70;
+    px.fill(AMBER[Math.max(0, Math.min(255, Math.round(v * 255)))], y * w, y * w + w);
   }
+  c.putImageData(img, x, 0);
 }
-function picture(c) {
-  wipe(); const N = 2048, cols = [];
-  for (let x = 0; x < scope.width; x += 4) { const i = Math.floor(x / scope.width * (c.x.length - N)); cols.push(fftMag(hann(c.x.subarray(i, i + N)))); }
-  let top = -99; for (const m of cols) for (let k = 5; k < m.length; k++) top = Math.max(top, 20 * Math.log10(m[k] + 1e-9));
-  cols.forEach((m, i) => column(i * 4, 4, scope.height, m, c.sr, top));
+function paint(c, x, sr, step, N) { // a whole recording across the canvas
+  const cols = [], W = c.canvas.width; let top = -99;
+  for (let p = 0; p < W; p += step) { const i = Math.floor(p / W * (x.length - N)); cols.push(fftMag(hann(x.subarray(i, i + N)))); }
+  for (const m of cols) for (let k = 5; k < m.length; k++) top = Math.max(top, 20 * Math.log10(m[k] + 1e-9));
+  cols.forEach((m, i) => column(c, i * step, step, m, sr, top));
 }
+const picture = c => paint(g, c.x, c.sr, 4, 2048);
+
+// ---------- full screen ----------
+const wide = $('#wide'), wg = wide.getContext('2d', { willReadFrequently: true }), F0 = $('#full');
+let shown = null, step = 2; // shown: { x, sr } for a recording, or {} for the live mic
+function layout() {
+  if (F0.hidden) return;
+  const d = devicePixelRatio || 1; step = Math.round(2 * d); wide.width = Math.round(F0.clientWidth * d); wide.height = Math.round(F0.clientHeight * d);
+  wg.fillStyle = '#0b0301'; wg.fillRect(0, 0, wide.width, wide.height);
+  const live = !shown.x, dur = live ? wide.width / step * 2048 / ac.sampleRate : shown.x.length / shown.sr, every = dur > 12 ? 5 : 1;
+  if (live) ring.slice(-Math.ceil(wide.width / step)).forEach((c, i, a) => column(wg, wide.width - step * (a.length - i), step, fftMag(hann(c)), ac.sampleRate, 30));
+  else paint(wg, shown.x, shown.sr, step, 4096);
+  const y = hz => (1 - Math.log(hz / 80) / Math.log(175)) * 100 + '%';
+  $('#axes').innerHTML = F.map((hz, i) => `<i style="top:${y(hz)}"></i><span style="left:24px;top:${y(hz)}"><b>${NAMES[i]}</b>${HEAR[i].split(':')[0]}</span>`).join('')
+    + Array.from({ length: Math.ceil(dur / every) - 1 }, (_, i) => (i + 1) * every).map(t => `<span class="t" style="left:${(live ? 1 - t / dur : t / dur) * 100}%">${live ? '−' : ''}${t} s</span>`).join('');
+}
+function full(title, s = {}) {
+  shown = s; $('#fullh').textContent = title; F0.hidden = false; $('#fullx').focus();
+  F0.requestFullscreen?.().catch(() => {}); // if refused, it still fills the window
+  layout();
+}
+function unfull() { F0.hidden = true; shown = null; if (document.fullscreenElement) document.exitFullscreen(); }
+async function view(e) { // a recording from the log
+  let s = sounds[e.id];
+  if (!s && LOCAL) try { const b = await ac.decodeAudioData(await (await fetch(`data/${e.id}.wav`)).arrayBuffer()); s = { x: b.getChannelData(0), sr: b.sampleRate }; } catch {}
+  if (!s) return say('That sound is gone', 'Only its numbers are left in the list. Its sound file could not be found.');
+  full([clockOf(e), KIND[e.kind], e.source === 'cd' ? 'CD' : 'FM static', `volume ${e.volume}`, `sliders ${e.eq.map(sign).join(' / ')}`].join(' · '), s);
+}
+const openFull = () => mic ? full('Live') : sel >= 0 ? full(`Disc ${sel + 1}`, clips[sel]) : st.log.length ? view(st.log.at(-1)) : say('No sound to show yet', 'Press Listen 20 seconds, or press Power to watch the sound live.');
+addEventListener('resize', layout);
+document.onfullscreenchange = () => { if (!document.fullscreenElement && !F0.hidden) unfull(); }; // Esc
 
 // ---------- clips ----------
 function keep(x, sr) {
@@ -526,12 +574,14 @@ function play(r = 1, hi = false, from = 0) {
 }
 // Every recording goes in the log with its settings, and a copy (numbers plus sound) goes to data/ on this Mac.
 const KIND = { listen: 'Listen', file: 'Opened file', heard: 'I hear it!', player: 'Test 1', paused: 'Test 2' };
-let saved = true;
-const put = (name, body) => fetch('data/' + name, { method: 'PUT', body }).then(r => { saved = r.ok; }, () => { saved = false; }).then(logbook);
+const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname), sounds = {}; // sounds: only on a website, where nothing is saved. ponytail: about 4 MB each until the tab closes
+let saved = LOCAL;
+const clockOf = e => new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const put = (name, body) => LOCAL && fetch('data/' + name, { method: 'PUT', body }).then(r => { saved = r.ok; }, () => { saved = false; }).then(logbook);
 function record(kind, x, sr, extra = {}) {
   const lv = levels(x, sr), d = deviation(lv, st.src, sr), t = new Date(), at = new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 19);
   const e = { id: at.replaceAll(':', '-'), at, kind, volume: kind === 'player' ? 0 : st.vol, eq: [...st.eq], source: st.src, balance: st.bal, loud: +(20 * Math.log10(rms(x) + 1e-9)).toFixed(1), bass: Math.round(mud(d)), highs: Math.round(d[4] - (d[1] + d[2]) / 2), bands: lv.map(v => +v.toFixed(1)), rate: sr, ...extra };
-  st.log.push(e); if (st.log.length > 60) st.log.shift(); put(e.id + '.json', JSON.stringify(e)); put(e.id + '.wav', wav(x, sr)); draw();
+  st.log.push(e); if (st.log.length > 60) st.log.shift(); put(e.id + '.json', JSON.stringify(e)); put(e.id + '.wav', wav(x, sr)); if (!LOCAL) sounds[e.id] = { x, sr }; draw();
 }
 function change() { // plain words for what differs between the last two like-for-like recordings
   const [a, b] = st.log.filter(e => e.kind === 'listen').slice(-2); if (!b) return '';
@@ -544,13 +594,14 @@ function logbook() {
   const first = st.log.find(e => e.kind === 'listen'), body = $('#log tbody'); body.textContent = '';
   for (const e of st.log.slice(-12).reverse()) {
     const tr = body.insertRow(), tone = e.kind === 'listen' || e.kind === 'file', db = first ? Math.round(e.loud - first.loud) : 0;
-    const cells = [new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), KIND[e.kind], '', e.source === 'cd' ? 'CD' : 'FM static', { L: 'Left', C: 'Both', R: 'Right' }[e.balance], e.eq.map(sign).join(' / '), tone ? (e === first ? 'baseline' : `${sign(db)} dB`) : '', tone ? `${sign(e.bass)} dB` : '', tone ? `${sign(e.highs)} dB` : '', e.noises == null ? '' : `${e.noises} noises`];
+    const cells = [clockOf(e), KIND[e.kind], '', e.source === 'cd' ? 'CD' : 'FM static', { L: 'Left', C: 'Both', R: 'Right' }[e.balance], e.eq.map(sign).join(' / '), tone ? (e === first ? 'baseline' : `${sign(db)} dB`) : '', tone ? `${sign(e.bass)} dB` : '', tone ? `${sign(e.highs)} dB` : '', e.noises == null ? '' : `${e.noises} noises`, ''];
     cells.forEach(c => tr.insertCell().textContent = c);
     const v = document.createElement('input'); Object.assign(v, { type: 'number', min: 0, max: 30, step: 0.5, value: e.volume, ariaLabel: 'Volume for this recording' });
     v.onchange = () => { e.volume = Math.max(0, Math.min(30, +v.value || 0)); put(e.id + '.json', JSON.stringify(e)); draw(); }; tr.cells[2].append(v);
+    if (LOCAL || sounds[e.id]) { const o = document.createElement('button'); o.textContent = 'View'; o.ariaLabel = `View the sound from ${clockOf(e)} full screen`; o.onclick = () => view(e); tr.cells[10].append(o); }
   }
   $('#log table').hidden = !st.log.length; $('#change').textContent = st.log.length ? change() : 'Nothing recorded yet. Turn the on-screen VOLUME knob to match the real one, leave the laptop in one spot, and press Listen.';
-  $('#where').textContent = saved ? 'Each recording is kept on this Mac in stereo-tuner/data. It includes any talking in the room.' : 'Copies are not being saved. Start the page with start.sh to keep them.';
+  $('#where').textContent = saved ? 'Each recording is kept on this Mac in stereo-tuner/data. It includes any talking in the room.' : LOCAL ? 'Copies are not being saved. Start the page with start.sh to keep them.' : 'Nothing is uploaded. The sound stays in this tab and is gone when you close it. To keep recordings, run your own copy from GitHub.';
 }
 function measured(x, sr, kind) {
   if (rms(x) < 0.0006) warn = 'Too quiet to judge. Turn the music up or move the Mac closer, then listen again.';
@@ -570,6 +621,7 @@ click('[data-eq]', b => { st.eq = { found: [...FOUND], flat: [0, 0, 0, 0, 0], go
 click('#power', () => power(!mic));
 click('#listen', async () => { const x = await listen(20, $('#listen')); if (x) { measured(x, ac.sampleRate, 'listen'); if (!warn && st.bal === 'C') $('#big').showModal(); } });
 click('#showbig', () => $('#big').showModal()); click('#bigclose', () => $('#big').close());
+click('#showfull', openFull); scope.onclick = openFull; click('#fullx', unfull);
 click('#movedgo', () => { $('#big').close(); st.eq = goal(); draw(); $('#listen').click(); });
 click('[data-src]', b => { st.src = b.dataset.src; warn = ''; if (st.src === 'fm') say('Tuner static', 'Press TUNER on the receiver and tune FM to steady hiss with no station. If it goes silent, press FM MODE. Then press Listen.'); draw(); });
 $('#bal').oninput = e => { st.bal = { '-1': 'L', 0: 'C', 1: 'R' }[e.target.value]; warn = ''; draw(); };
@@ -592,7 +644,7 @@ $('#file').onchange = async e => {
 };
 const hear = async () => { if (mic) { const x = last(6); keep(x, ac.sampleRate); if (x.length > ac.sampleRate / 2) record('heard', x, ac.sampleRate); } else if (await power(true)) say('Now listening', 'Press "I hear it!" again the moment the noise happens.'); };
 click('#hear', hear);
-addEventListener('keydown', e => { if (e.key.toLowerCase() === 'h' && !e.repeat && !e.metaKey && !e.ctrlKey) hear(); });
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'h' && !e.repeat && !e.metaKey && !e.ctrlKey) hear(); if (e.key.toLowerCase() === 'f' && !e.repeat && !e.metaKey && !e.ctrlKey) F0.hidden ? openFull() : unfull(); if (e.key === 'Escape' && !F0.hidden) unfull(); });
 click('[data-disc]', b => pick(+b.dataset.disc));
 click('[data-step]', b => clips.length && pick((Math.max(sel, 0) + +b.dataset.step + clips.length) % clips.length));
 click('[data-seek]', b => { if (sel >= 0) play(rate, highs, Math.max(0, Math.min(now() + +b.dataset.seek, clips[sel].x.length / clips[sel].sr - 0.1))); });
